@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Expo Carnaval de Emprendedores — v3 (Compartida)</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // ════════════════════════════════════════════════════════
+  // 🔧 CONFIGURACIÓN FIREBASE
+  // Reemplaza estos valores con los de tu proyecto Firebase:
+  // Firebase Console → Tu Proyecto → Configuración → Aplicaciones web
+  // ════════════════════════════════════════════════════════
+  const FIREBASE_CONFIG = {
+    apiKey:            "AIzaSyCVPGNoQd6QOS8hpgfWVsjN467YTFhjFY4",
+    authDomain:        "sistema-de-evaluacion-digital.firebaseapp.com",
+    projectId:         "sistema-de-evaluacion-digital",
+    storageBucket:     "sistema-de-evaluacion-digital.firebasestorage.app",
+    messagingSenderId: "414710377797",
+    appId:             "1:414710377797:web:8a6dc23b70a5ba936a222c"
+  };
+  // ════════════════════════════════════════════════════════
+
+  const CONFIGURED = !FIREBASE_CONFIG.apiKey.includes("PEGA_TU");
+  const DOC_PATH   = "expo_carnaval_2025/data";
+
+  let db = null;
+  let _unsubscribe = null;
+
+  if (CONFIGURED) {
+    try {
+      const app = initializeApp(FIREBASE_CONFIG);
+      db = getFirestore(app);
+      window.__firebaseDB = db;
+      window.__firebaseReady = true;
+    } catch(e) {
+      console.warn("Firebase init error:", e);
+      window.__firebaseReady = false;
+    }
+  } else {
+    window.__firebaseReady = false;
+  }
+
+  // ── Exposed async API used by the rest of the app ──────
+
+  window.fbLoadData = async function() {
+    if (!db) return null;
+    try {
+      const snap = await getDoc(doc(db, ...DOC_PATH.split("/")));
+      if (snap.exists()) return snap.data();
+      return { ventures: [], evaluations: [] };
+    } catch(e) { console.warn("fbLoadData:", e); return null; }
+  };
+
+  window.fbSaveData = async function(data) {
+    if (!db) return false;
+    try {
+      await setDoc(doc(db, ...DOC_PATH.split("/")), data);
+      return true;
+    } catch(e) { console.warn("fbSaveData:", e); return false; }
+  };
+
+  window.fbSubscribeResults = function(callback) {
+    if (!db) return;
+    if (_unsubscribe) _unsubscribe();
+    _unsubscribe = onSnapshot(doc(db, ...DOC_PATH.split("/")), snap => {
+      if (snap.exists()) callback(snap.data());
+    });
+  };
+
+  window.fbUnsubscribe = function() {
+    if (_unsubscribe) { _unsubscribe(); _unsubscribe = null; }
+  };
+
+  // Signal the main script that Firebase module is ready
+  window.dispatchEvent(new Event("firebase-ready"));
+</script>
+<style>
+:root {
+  --bg: #07080f;
+  --s1: #0f1018;
+  --s2: #171824;
+  --s3: #1f2030;
+  --border: #262840;
+  --border2: #32354f;
+  --gold: #f0b429;
+  --gold2: #ff8c42;
+  --teal: #38d9c0;
+  --purple: #8b7cf6;
+  --red: #f25c54;
+  --green: #27c97a;
+  --text: #ecedf5;
+  --muted: #5a5c7a;
+  --muted2: #8b8daa;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
+
+/* ── VIEWS ── */
+.view{display:none;flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.view.active{display:flex;flex-direction:column;}
+
+/* ── SPLASH ── */
+#v-splash{align-items:center;justify-content:center;background:radial-gradient(ellipse 100% 70% at 50% 0%,rgba(240,180,41,.13) 0%,transparent 65%),var(--bg);}
+.splash-orb{width:90px;height:90px;border-radius:24px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:2.8rem;margin-bottom:1.6rem;box-shadow:0 0 60px rgba(240,180,41,.35);animation:orb-pulse 3s ease-in-out infinite;}
+@keyframes orb-pulse{0%,100%{box-shadow:0 0 60px rgba(240,180,41,.35);}50%{box-shadow:0 0 100px rgba(240,180,41,.55);}}
+.splash-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,9vw,5.5rem);line-height:.95;text-align:center;background:linear-gradient(135deg,var(--gold) 0%,var(--gold2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.03em;}
+.splash-sub{font-size:.8rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted2);margin:.6rem 0 2.5rem;text-align:center;}
+.splash-card{background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:1.75rem;width:100%;max-width:400px;margin:0 1rem;}
+.sc-title{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:1.1rem;}
+.field{display:flex;flex-direction:column;gap:.4rem;margin-bottom:.9rem;}
+.field label{font-size:.82rem;color:var(--muted2);}
+.field input,.field select{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:.8rem 1rem;color:var(--text);font-family:'Outfit',sans-serif;font-size:.95rem;outline:none;transition:border-color .2s,box-shadow .2s;width:100%;}
+.field input:focus,.field select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,180,41,.1);}
+.field select option{background:var(--s2);}
+.btn{display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.85rem 1.4rem;border-radius:12px;font-family:'Outfit',sans-serif;font-weight:600;font-size:.95rem;cursor:pointer;border:none;transition:all .2s;width:100%;}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#07080f;}
+.btn-gold:hover{filter:brightness(1.08);transform:translateY(-1px);}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--muted2);}
+.btn-ghost:hover{border-color:var(--teal);color:var(--teal);}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none!important;filter:none!important;}
+.divider{display:flex;align-items:center;gap:.8rem;color:var(--muted);font-size:.75rem;margin:.85rem 0;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── HEADER ── */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1.2rem;background:var(--s1);border-bottom:1px solid var(--border);flex-shrink:0;position:sticky;top:0;z-index:100;}
+.hdr-brand{display:flex;align-items:center;gap:.6rem;}
+.hdr-icon{font-size:1.3rem;}
+.hdr-name{font-family:'Bebas Neue',sans-serif;font-size:1.25rem;letter-spacing:.05em;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.judge-tag{display:flex;align-items:center;gap:.4rem;background:var(--s2);border:1px solid var(--border2);border-radius:8px;padding:.35rem .75rem;font-size:.78rem;color:var(--muted2);}
+.judge-tag strong{color:var(--gold);}
+.btn-sm{width:auto;padding:.38rem .85rem;font-size:.78rem;border-radius:8px;}
+
+/* ── FORM ── */
+#v-form{background:var(--bg);}
+.form-body{max-width:660px;margin:0 auto;padding:1.5rem 1rem 7rem;}
+.form-intro{margin-bottom:1.6rem;}
+.form-intro h2{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;letter-spacing:.04em;margin-bottom:.2rem;}
+.form-intro p{font-size:.85rem;color:var(--muted2);}
+
+/* venture search */
+.vsearch{position:relative;margin-bottom:1.4rem;}
+.vsearch input{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:.85rem 1rem .85rem 2.8rem;color:var(--text);font-family:'Outfit',sans-serif;font-size:.95rem;outline:none;width:100%;transition:border-color .2s;}
+.vsearch input:focus{border-color:var(--gold);}
+.vsearch-icon{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);font-size:1.1rem;pointer-events:none;}
+.vdropdown{position:absolute;top:calc(100% + .4rem);left:0;right:0;background:var(--s2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;z-index:50;display:none;box-shadow:0 8px 32px rgba(0,0,0,.5);}
+.vdropdown.open{display:block;}
+.vopt{padding:.7rem 1rem;cursor:pointer;font-size:.9rem;transition:background .15s;border-bottom:1px solid var(--border);}
+.vopt:last-child{border-bottom:none;}
+.vopt:hover{background:var(--s3);color:var(--gold);}
+
+/* category card */
+.cat-card{background:var(--s1);border:1px solid var(--border);border-radius:18px;margin-bottom:1.1rem;overflow:hidden;transition:border-color .3s;}
+.cat-card:focus-within{border-color:var(--border2);}
+.cat-top{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.1rem .75rem;}
+.cat-label{display:flex;align-items:center;gap:.55rem;font-weight:600;font-size:.88rem;}
+.cat-pip{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.cat-w{font-family:'JetBrains Mono',monospace;font-size:.7rem;background:var(--s2);border:1px solid var(--border);border-radius:6px;padding:.18rem .5rem;color:var(--muted2);}
+.cat-avg{font-family:'JetBrains Mono',monospace;font-size:.85rem;font-weight:600;}
+
+/* criterion row */
+.crit{padding:.85rem 1.1rem;border-top:1px solid var(--border);}
+.crit-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.65rem;}
+.crit-name{font-weight:500;font-size:.88rem;}
+.crit-desc{font-size:.73rem;color:var(--muted);margin-top:.15rem;}
+.crit-val{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:1.4rem;min-width:2.2rem;text-align:right;transition:color .2s;}
+.crit-val.hi{color:var(--green);}
+.crit-val.md{color:var(--gold);}
+.crit-val.lo{color:var(--red);}
+
+/* SLIDER */
+.slider-wrap{position:relative;padding:.3rem 0 .8rem;}
+.track-bg{position:relative;height:6px;background:var(--s3);border-radius:3px;overflow:visible;}
+.track-fill{position:absolute;left:0;top:0;height:100%;border-radius:3px;transition:width .08s;}
+input[type=range]{position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;height:100%;opacity:0;cursor:pointer;margin:0;z-index:10;-webkit-appearance:none;}
+.slider-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;pointer-events:none;transition:left .08s;box-shadow:0 2px 12px rgba(0,0,0,.5);}
+.tick-row{display:flex;justify-content:space-between;margin-top:.45rem;}
+.tick{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);transition:color .2s;}
+.tick.active-tick{color:var(--text);font-weight:600;}
+
+/* submit bar */
+.sub-bar{position:fixed;bottom:0;left:0;right:0;background:var(--s1);border-top:1px solid var(--border);padding:.9rem 1.2rem;display:flex;align-items:center;gap:1rem;z-index:50;}
+.sub-total{flex:1;}
+.sub-lbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);}
+.sub-val{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;line-height:1;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.sub-btn{flex-shrink:0;width:170px;}
+
+/* ── RESULTS ── */
+#v-results{background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(56,217,192,.07) 0%,transparent 55%),var(--bg);}
+.res-body{max-width:860px;margin:0 auto;padding:1.6rem 1rem 3rem;}
+.res-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.6rem;flex-wrap:wrap;gap:.75rem;}
+.res-title{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:.04em;}
+.res-title span{background:linear-gradient(135deg,var(--teal),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.live-badge{display:flex;align-items:center;gap:.45rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--green);}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.3s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.15;}}
+
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:1.6rem;}
+.sc{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:.9rem 1rem;}
+.sc-v{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--gold);line-height:1;}
+.sc-l{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-top:.15rem;}
+
+.rank-list{display:flex;flex-direction:column;gap:.85rem;}
+.rcard{background:var(--s1);border:1px solid var(--border);border-radius:18px;overflow:hidden;animation:fadein .4s both;}
+@keyframes fadein{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.rcard.r1{border-color:rgba(240,180,41,.5);box-shadow:0 0 40px rgba(240,180,41,.1);}
+.rcard.r2{border-color:rgba(170,174,195,.4);}
+.rcard.r3{border-color:rgba(205,127,50,.4);}
+.rcard-main{display:flex;align-items:center;gap:.9rem;padding:1.1rem;cursor:pointer;}
+.r-medal{font-size:1.7rem;width:42px;text-align:center;flex-shrink:0;}
+.r-num{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;color:var(--muted);width:42px;text-align:center;flex-shrink:0;}
+.r-info{flex:1;min-width:0;}
+.r-name{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.r-meta{font-size:.73rem;color:var(--muted2);margin-top:.15rem;}
+.r-score-wrap{text-align:right;flex-shrink:0;}
+.r-score{font-family:'Bebas Neue',sans-serif;font-size:2.3rem;line-height:1;}
+.r-slabel{font-size:.65rem;color:var(--muted);}
+.prog-wrap{padding:0 1.1rem .9rem;}
+.prog-bg{height:5px;background:var(--s2);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:width .6s ease;}
+
+/* judge breakdown */
+.jbreak{display:none;border-top:1px solid var(--border);background:var(--s2);padding:.9rem 1.1rem;gap:.65rem;flex-wrap:wrap;}
+.jbreak.open{display:flex;}
+.jchip{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:.6rem .85rem;flex:1;min-width:150px;}
+.jc-name{font-size:.72rem;color:var(--muted2);margin-bottom:.2rem;}
+.jc-score{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:1.05rem;}
+.jc-detail{font-size:.67rem;color:var(--muted);margin-top:.2rem;line-height:1.4;}
+
+/* empty */
+.empty{text-align:center;padding:3.5rem 1.5rem;}
+.empty-i{font-size:2.8rem;margin-bottom:.8rem;}
+.empty-t{font-size:1rem;font-weight:600;margin-bottom:.4rem;}
+.empty-s{font-size:.83rem;color:var(--muted2);}
+
+/* ── ADMIN ── */
+#v-admin{background:var(--bg);}
+.adm-body{max-width:660px;margin:0 auto;padding:1.6rem 1rem 3rem;}
+.adm-title{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;letter-spacing:.04em;margin-bottom:1.2rem;}
+.vitem{display:flex;align-items:center;justify-content:space-between;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:.7rem .9rem;margin-bottom:.5rem;gap:.75rem;}
+.vitem-name{font-weight:500;font-size:.88rem;flex:1;}
+.btn-red{background:rgba(242,92,84,.12);border:1px solid var(--red);color:var(--red);}
+.btn-red:hover{background:var(--red);color:#fff;}
+.sync-status{display:flex;align-items:center;gap:.5rem;font-size:.75rem;font-family:'JetBrains Mono',monospace;padding:.5rem .8rem;border-radius:8px;margin-bottom:1.2rem;}
+.sync-status.ok{background:rgba(39,201,122,.1);border:1px solid rgba(39,201,122,.3);color:var(--green);}
+.sync-status.err{background:rgba(242,92,84,.1);border:1px solid rgba(242,92,84,.3);color:var(--red);}
+.sync-status.loading{background:rgba(240,180,41,.08);border:1px solid rgba(240,180,41,.2);color:var(--gold);}
+
+/* ── SETUP BANNER ── */
+.setup-banner{display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:linear-gradient(90deg,#f0b429,#ff8c42);color:#07080f;font-size:.8rem;font-weight:700;text-align:center;padding:.55rem 1rem;letter-spacing:.02em;}
+.setup-banner.show{display:block;}
+
+#toast{position:fixed;bottom:5.5rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#07080f;padding:.65rem 1.3rem;border-radius:10px;font-weight:700;font-size:.82rem;opacity:0;transition:all .3s;z-index:300;pointer-events:none;white-space:nowrap;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast.err{background:var(--red);color:#fff;}
+
+/* ── LOADER ── */
+#v-loading{align-items:center;justify-content:center;}
+.spin{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+@media(max-width:420px){
+  .splash-card{margin:0 .75rem;}
+  .stats-grid{grid-template-columns:repeat(3,1fr);}
+  .rcard-main{gap:.6rem;}
+  .r-score{font-size:1.8rem;}
+}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:flex;align-items:center;justify-content:center;padding:1.5rem;opacity:0;pointer-events:none;transition:opacity .2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-box{background:var(--s1);border:1px solid var(--border2);border-radius:20px;padding:1.75rem;width:100%;max-width:360px;transform:translateY(16px);transition:transform .2s;}
+.modal-overlay.open .modal-box{transform:translateY(0);}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.04em;margin-bottom:.5rem;}
+.modal-body{font-size:.88rem;color:var(--muted2);line-height:1.5;margin-bottom:1.4rem;}
+.modal-actions{display:flex;gap:.75rem;}
+.modal-actions .btn{flex:1;}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="v-loading" class="view active"><div class="spin"></div></div>
+
+<!-- SPLASH -->
+<div id="v-splash" class="view">
+  <div class="splash-orb">🎪</div>
+  <div class="splash-title">Expo Carnaval<br>Emprendedores</div>
+  <p class="splash-sub">Sistema de Evaluación Digital</p>
+  <div class="splash-card">
+    <div class="sc-title">¿Cómo deseas ingresar?</div>
+    <div class="field">
+      <label>Tu nombre (para jueces)</label>
+      <input id="inp-judge" type="text" placeholder="Ej. Carlos Mendoza" autocomplete="off">
+    </div>
+    <button class="btn btn-gold" onclick="loginJudge()">⚖️ &nbsp;Entrar como Juez</button>
+    <div class="divider">otras opciones</div>
+    <button class="btn btn-ghost" style="margin-bottom:.5rem;" onclick="goResults()">📊 &nbsp;Ver Resultados en Tiempo Real</button>
+    <button class="btn btn-ghost" onclick="goAdmin()">⚙️ &nbsp;Panel de Administrador</button>
+  </div>
+</div>
+
+<!-- JUDGE FORM -->
+<div id="v-form" class="view">
+  <div class="hdr">
+    <div class="hdr-brand"><span class="hdr-icon">🎪</span><span class="hdr-name">Expo Carnaval</span></div>
+    <div style="display:flex;align-items:center;gap:.6rem;">
+      <div class="judge-tag">⚖️ &nbsp;<strong id="hdr-judge">—</strong></div>
+      <button class="btn btn-ghost btn-sm" onclick="showView('v-splash')">← Salir</button>
+    </div>
+  </div>
+  <div class="form-body">
+    <div class="form-intro">
+      <h2>Evaluar Emprendimiento</h2>
+      <p>Desliza cada barra para calificar del 1 al 10 y envía tu evaluación.</p>
+    </div>
+
+    <!-- venture search -->
+    <div class="vsearch" id="vsearch-wrap">
+      <span class="vsearch-icon">🔍</span>
+      <input id="inp-venture" type="text" placeholder="Buscar emprendimiento…" autocomplete="off" oninput="ventureSearch()" onfocus="ventureSearch()">
+      <div class="vdropdown" id="vdropdown"></div>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div id="cats-container"></div>
+  </div>
+
+  <div class="sub-bar">
+    <div class="sub-total">
+      <div class="sub-lbl">Puntaje total estimado</div>
+      <div class="sub-val" id="sub-val">—</div>
+    </div>
+    <div class="sub-btn">
+      <button class="btn btn-gold" id="btn-submit" onclick="submitEval()">✓ &nbsp;Enviar</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="v-results" class="view">
+  <div class="hdr">
+    <div class="hdr-brand"><span class="hdr-icon">📊</span><span class="hdr-name">Resultados</span></div>
+    <button class="btn btn-ghost btn-sm" onclick="showView('v-splash')">← Volver</button>
+  </div>
+  <div class="res-body">
+    <div class="res-hdr">
+      <div class="res-title">Ranking <span>en Vivo</span></div>
+      <div class="live-badge"><div class="live-dot"></div>ACTUALIZACIÓN CADA 5s</div>
+    </div>
+    <div class="stats-grid">
+      <div class="sc"><div class="sc-v" id="st-v">0</div><div class="sc-l">Emprendimientos</div></div>
+      <div class="sc"><div class="sc-v" id="st-e">0</div><div class="sc-l">Evaluaciones</div></div>
+      <div class="sc"><div class="sc-v" id="st-j">0</div><div class="sc-l">Jueces</div></div>
+    </div>
+    <div class="rank-list" id="rank-list"></div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="v-admin" class="view">
+  <div class="hdr">
+    <div class="hdr-brand"><span class="hdr-icon">⚙️</span><span class="hdr-name">Administrador</span></div>
+    <button class="btn btn-ghost btn-sm" onclick="showView('v-splash')">← Volver</button>
+  </div>
+  <div class="adm-body">
+    <div id="sync-indicator" class="sync-status loading">⟳ &nbsp;Verificando conexión…</div>
+
+    <div class="adm-title">Registrar Emprendimiento</div>
+    <div class="splash-card" style="max-width:100%;margin:0 0 1.5rem;">
+      <div class="field">
+        <label>Nombre del emprendimiento</label>
+        <input id="inp-adm-venture" type="text" placeholder="Ej. EcoTech Honduras">
+      </div>
+      <button class="btn btn-gold" onclick="adminAdd()">+ Agregar</button>
+    </div>
+
+    <div class="adm-title" style="font-size:1.2rem;margin-bottom:.9rem;">Lista de Emprendimientos</div>
+    <div id="adm-list"></div>
+
+    <div style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+      <div class="adm-title" style="font-size:1.1rem;color:var(--red);margin-bottom:.75rem;">Zona Peligrosa</div>
+      <button class="btn btn-red btn-sm" style="width:auto;" onclick="clearAll()">🗑 &nbsp;Borrar todos los datos</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-title">¿Confirmar?</div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modal-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-gold" id="modal-confirm">Confirmar</button>
+    </div>
+  </div>
+</div>
+<div id="setup-banner" class="setup-banner">
+  ⚠️ Firebase no configurado — datos guardados solo en este dispositivo. Abre el archivo HTML y sigue las instrucciones para activar la base de datos compartida.
+</div>
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════
+const STORAGE_KEY = 'expo_carnaval_2025_v1';
+
+// ═══════════════════════════════════════════════════════
+// STORAGE — Firebase (compartido) + localStorage (fallback)
+// ═══════════════════════════════════════════════════════
+
+// Wait for Firebase module to signal readiness
+let _fbReady = false;
+window.addEventListener("firebase-ready", () => {
+  _fbReady = window.__firebaseReady;
+  if (!_fbReady) {
+    document.getElementById("setup-banner").classList.add("show");
+  }
+});
+// Also handle case where event fired before this script ran
+setTimeout(() => {
+  if (window.__firebaseReady === false && !_fbReady) {
+    document.getElementById("setup-banner").classList.add("show");
+  }
+}, 1500);
+
+function localLoad() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return { ventures: [], evaluations: [] };
+}
+
+function localSave(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
+}
+
+function loadData() {
+  // Always returns local cache (sync). Firebase updates are pushed via fbSyncDown.
+  return localLoad();
+}
+
+async function saveData(data) {
+  localSave(data);
+  if (_fbReady && window.fbSaveData) {
+    const ok = await window.fbSaveData(data);
+    if (!ok) toast('⚠️ Error al guardar en la nube. Datos guardados localmente.', true);
+  }
+}
+
+async function clearData() {
+  const empty = { ventures: [], evaluations: [] };
+  localSave(empty);
+  if (_fbReady && window.fbSaveData) {
+    await window.fbSaveData(empty);
+  }
+}
+
+// Pull latest from Firebase into local cache (used on load & results refresh)
+async function fbSyncDown() {
+  if (!_fbReady || !window.fbLoadData) return;
+  const remote = await window.fbLoadData();
+  if (remote) localSave(remote);
+}
+
+// ═══════════════════════════════════════════════════════
+// MODAL (replaces confirm() which is blocked in iframes)
+// ═══════════════════════════════════════════════════════
+let _modalResolve = null;
+
+function openModal(title, body, confirmLabel = 'Confirmar', danger = false) {
+  return new Promise(resolve => {
+    _modalResolve = resolve;
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-body').textContent = body;
+    const btn = document.getElementById('modal-confirm');
+    btn.textContent = confirmLabel;
+    btn.className = 'btn ' + (danger ? 'btn-red' : 'btn-gold');
+    btn.onclick = () => { closeModal(); resolve(true); };
+    document.getElementById('modal-cancel').onclick = () => { closeModal(); resolve(false); };
+    document.getElementById('modal-overlay').classList.add('open');
+  });
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  _modalResolve = null;
+}
+
+// ═══════════════════════════════════════════════════════
+// CRITERIA DEFINITION
+// ═══════════════════════════════════════════════════════
+const CATEGORIES = [
+  {
+    id:'c0', label:'Idea de Negocio e Innovación', weight:.30, color:'#f0b429',
+    criteria:[
+      {id:'c0-0', name:'Identificación de necesidad', desc:'La idea resuelve un problema real del mercado.'},
+      {id:'c0-1', name:'Innovación', desc:'Originalidad y diferenciación frente a otras propuestas.'},
+      {id:'c0-2', name:'Viabilidad', desc:'Posibilidad real de ejecutar el emprendimiento.'},
+    ]
+  },
+  {
+    id:'c1', label:'Presentación y Defensa', weight:.30, color:'#ff8c42',
+    criteria:[
+      {id:'c1-0', name:'Claridad de la idea', desc:'Explica claramente el problema y la solución.'},
+      {id:'c1-1', name:'Modelo de negocio', desc:'Define cómo genera ingresos y a quién va dirigido.'},
+      {id:'c1-2', name:'Dominio y seguridad', desc:'Responde con confianza y conocimiento al jurado.'},
+    ]
+  },
+  {
+    id:'c2', label:'Presentación del Stand', weight:.20, color:'#38d9c0',
+    criteria:[
+      {id:'c2-0', name:'Decoración e identidad', desc:'El stand refleja la marca (colores, logo, concepto).'},
+      {id:'c2-1', name:'Orden y limpieza', desc:'Organización adecuada del espacio.'},
+      {id:'c2-2', name:'Creatividad', desc:'Diseño atractivo y llamativo.'},
+      {id:'c2-3', name:'Presentación del equipo', desc:'Imagen, actitud y atención al público.'},
+    ]
+  },
+  {
+    id:'c3', label:'Producto o Servicio', weight:.20, color:'#8b7cf6',
+    criteria:[
+      {id:'c3-0', name:'Calidad', desc:'Producto o servicio bien elaborado y funcional.'},
+      {id:'c3-1', name:'Valor al cliente', desc:'Resuelve una necesidad real.'},
+      {id:'c3-2', name:'Potencial de mercado', desc:'Posibilidad de venta y crecimiento.'},
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let currentJudge = '';
+let scores = {};   // { 'c0-0': 5, 'c0-1': 5, ... }
+let resultsTimer = null;
+
+function initScores() {
+  scores = {};
+  CATEGORIES.forEach(cat => cat.criteria.forEach(c => { scores[c.id] = 5; }));
+}
+
+// ═══════════════════════════════════════════════════════
+// VIEW MANAGEMENT
+// ═══════════════════════════════════════════════════════
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════
+// LOGIN
+// ═══════════════════════════════════════════════════════
+async function loginJudge() {
+  const name = document.getElementById('inp-judge').value.trim();
+  if (!name) { toast('Ingresa tu nombre primero.', true); return; }
+  currentJudge = name;
+  document.getElementById('hdr-judge').textContent = name;
+  await fbSyncDown();
+  initScores();
+  buildCats();
+  updateTotal();
+  showView('v-form');
+}
+document.getElementById('inp-judge').addEventListener('keydown', e => { if(e.key==='Enter') loginJudge(); });
+
+// ═══════════════════════════════════════════════════════
+// BUILD CATEGORY SLIDERS
+// ═══════════════════════════════════════════════════════
+function buildCats() {
+  const container = document.getElementById('cats-container');
+  container.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const card = document.createElement('div');
+    card.className = 'cat-card';
+    card.innerHTML = `
+      <div class="cat-top">
+        <div class="cat-label">
+          <div class="cat-pip" style="background:${cat.color};"></div>
+          ${cat.label}
+        </div>
+        <div style="display:flex;align-items:center;gap:.5rem;">
+          <div class="cat-w">${Math.round(cat.weight*100)}%</div>
+          <div class="cat-avg" id="avg-${cat.id}" style="color:${cat.color};">—</div>
+        </div>
+      </div>
+      ${cat.criteria.map(c => buildCriterionHTML(c, cat.color)).join('')}
+    `;
+    container.appendChild(card);
+  });
+  // Bind slider events after DOM insert
+  CATEGORIES.forEach(cat => cat.criteria.forEach(c => bindSlider(c.id, cat.color, cat.id)));
+  updateAllDisplays();
+}
+
+function buildCriterionHTML(c, color) {
+  const v = scores[c.id] || 5;
+  const ticks = Array.from({length:10},(_,i)=>`<span class="tick ${v===i+1?'active-tick':''}" data-t="${c.id}-${i+1}">${i+1}</span>`).join('');
+  return `
+    <div class="crit" id="crit-${c.id}">
+      <div class="crit-top">
+        <div>
+          <div class="crit-name">${c.name}</div>
+          <div class="crit-desc">${c.desc}</div>
+        </div>
+        <div class="crit-val md" id="val-${c.id}">${v}</div>
+      </div>
+      <div class="slider-wrap">
+        <div class="track-bg" id="track-${c.id}">
+          <div class="track-fill" id="fill-${c.id}" style="background:${color};width:${pct(v)}%;"></div>
+          <div class="slider-thumb" id="thumb-${c.id}" style="background:${color};left:${pct(v)}%;"></div>
+          <input type="range" min="1" max="10" step="1" value="${v}" id="range-${c.id}" aria-label="${c.name}">
+        </div>
+        <div class="tick-row" id="ticks-${c.id}">${ticks}</div>
+      </div>
+    </div>`;
+}
+
+function pct(v) { return ((v-1)/9)*100; }
+
+function bindSlider(cid, color, catId) {
+  const range = document.getElementById(`range-${cid}`);
+  if (!range) return;
+  range.addEventListener('input', () => {
+    const v = parseInt(range.value);
+    scores[cid] = v;
+    updateCritDisplay(cid, v);
+    updateCatAvg(catId);
+    updateTotal();
+  });
+}
+
+function updateCritDisplay(cid, v) {
+  const fill = document.getElementById(`fill-${cid}`);
+  const thumb = document.getElementById(`thumb-${cid}`);
+  const valEl = document.getElementById(`val-${cid}`);
+  const p = pct(v);
+  if (fill) fill.style.width = p + '%';
+  if (thumb) thumb.style.left = p + '%';
+  if (valEl) {
+    valEl.textContent = v;
+    valEl.className = 'crit-val ' + (v>=8?'hi':v>=5?'md':'lo');
+  }
+  // Update ticks
+  const tickRow = document.getElementById(`ticks-${cid}`);
+  if (tickRow) tickRow.querySelectorAll('.tick').forEach(t => {
+    t.classList.toggle('active-tick', parseInt(t.dataset.t.split('-').pop()) === v);
+  });
+}
+
+function updateCatAvg(catId) {
+  const cat = CATEGORIES.find(c=>c.id===catId);
+  if (!cat) return;
+  const vals = cat.criteria.map(c=>scores[c.id]);
+  const a = vals.reduce((a,b)=>a+b,0)/vals.length;
+  const el = document.getElementById(`avg-${catId}`);
+  if (el) el.textContent = a.toFixed(1);
+}
+
+function updateAllDisplays() {
+  CATEGORIES.forEach(cat => {
+    cat.criteria.forEach(c => updateCritDisplay(c.id, scores[c.id]));
+    updateCatAvg(cat.id);
+  });
+}
+
+function calcTotal() {
+  let t = 0;
+  CATEGORIES.forEach(cat => {
+    const vals = cat.criteria.map(c=>scores[c.id]);
+    const a = vals.reduce((a,b)=>a+b,0)/vals.length;
+    t += a * 10 * cat.weight;
+  });
+  return Math.round(t*10)/10;
+}
+
+function updateTotal() {
+  document.getElementById('sub-val').textContent = calcTotal().toFixed(1)+' / 100';
+}
+
+// ═══════════════════════════════════════════════════════
+// VENTURE SEARCH
+// ═══════════════════════════════════════════════════════
+function ventureSearch() {
+  const val = document.getElementById('inp-venture').value.trim().toLowerCase();
+  const data = loadData();
+  const dd = document.getElementById('vdropdown');
+  const matches = val
+    ? data.ventures.filter(v => v.toLowerCase().includes(val))
+    : data.ventures;
+  if (!matches.length) { dd.classList.remove('open'); return; }
+  const voted = new Set(
+    data.evaluations.filter(e => e.judge===currentJudge).map(e => e.venture)
+  );
+  dd.innerHTML = matches.map(m => {
+    const safe = m.replace(/'/g,"\'");
+    const hasVote = voted.has(m);
+    return '<div class="vopt" style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;">'
+      + '<span onclick="selectVenture(\'' + safe + '\')" style="flex:1;cursor:pointer;">' + m + '</span>'
+      + (hasVote ? '<span onclick="editEval(\'' + safe + '\')" style="font-size:.7rem;background:rgba(240,180,41,.15);border:1px solid rgba(240,180,41,.4);color:var(--gold);border-radius:6px;padding:.15rem .5rem;cursor:pointer;white-space:nowrap;flex-shrink:0;">✏️ Editar</span>' : '')
+      + '</div>';
+  }).join('');
+  dd.classList.add('open');
+}
+
+function selectVenture(name) {
+  document.getElementById('inp-venture').value = name;
+  document.getElementById('vdropdown').classList.remove('open');
+}
+
+document.addEventListener('click', e => {
+  if (!document.getElementById('vsearch-wrap').contains(e.target)) {
+    document.getElementById('vdropdown').classList.remove('open');
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// SUBMIT
+// ═══════════════════════════════════════════════════════
+async function submitEval() {
+  const venture = document.getElementById('inp-venture').value.trim();
+  if (!venture) { toast('Selecciona o escribe el nombre del emprendimiento.', true); return; }
+
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true;
+  btn.textContent = 'Guardando…';
+
+  const data = loadData();
+
+  // Replace if already evaluated
+  const existIdx = data.evaluations.findIndex(e => e.judge===currentJudge && e.venture===venture);
+  if (existIdx !== -1) {
+    const ok = await openModal(
+      '¿Reemplazar evaluación?',
+      `Ya evaluaste "${venture}". ¿Deseas reemplazar tu calificación anterior con la actual?`,
+      'Sí, reemplazar', true
+    );
+    if (!ok) { btn.disabled = false; btn.innerHTML = '✓ &nbsp;Enviar'; return; }
+    data.evaluations.splice(existIdx, 1);
+  }
+
+  // Build record
+  const record = {
+    id: Date.now(),
+    judge: currentJudge,
+    venture,
+    ts: new Date().toISOString(),
+    total: calcTotal(),
+    cats: {}
+  };
+  CATEGORIES.forEach(cat => {
+    const vals = cat.criteria.map(c => scores[c.id]);
+    record.cats[cat.id] = {
+      avg: vals.reduce((a,b)=>a+b,0)/vals.length,
+      scores: vals
+    };
+  });
+
+  if (!data.ventures.includes(venture)) data.ventures.push(venture);
+  data.evaluations.push(record);
+
+  await saveData(data);
+
+  const cloudMsg = _fbReady ? ' ☁️ Guardado en la nube.' : '';
+  toast(`✓ Evaluación de "${venture}" guardada.${cloudMsg}`);
+  document.getElementById('inp-venture').value = '';
+  initScores();
+  buildCats();
+  updateTotal();
+  document.getElementById('v-form').scrollTo({top:0,behavior:'smooth'});
+  btn.disabled = false; btn.innerHTML = '✓ &nbsp;Enviar';
+}
+
+// Load a previous evaluation into sliders so judge can edit it
+function editEval(venture) {
+  const data = loadData();
+  const rec = data.evaluations.find(e => e.judge===currentJudge && e.venture===venture);
+  if (!rec) { toast('No se encontró tu evaluación para ese emprendimiento.', true); return; }
+
+  // Restore scores from saved record
+  CATEGORIES.forEach(cat => {
+    const saved = rec.cats[cat.id]?.scores || [];
+    cat.criteria.forEach((c, i) => {
+      scores[c.id] = saved[i] !== undefined ? saved[i] : 5;
+    });
+  });
+
+  document.getElementById('inp-venture').value = venture;
+  buildCats();
+  updateTotal();
+  document.getElementById('v-form').scrollTo({top:0,behavior:'smooth'});
+  toast(`Cargada evaluación de "${venture}" — modifica y vuelve a enviar.`);
+}
+
+// ═══════════════════════════════════════════════════════
+// RESULTS
+// ═══════════════════════════════════════════════════════
+async function goResults() {
+  showView('v-results');
+  await fbSyncDown();
+  renderResults();
+  startResultsRefresh();
+}
+
+function startResultsRefresh() {
+  stopResultsRefresh();
+  // Use Firebase real-time listener if available
+  if (_fbReady && window.fbSubscribeResults) {
+    window.fbSubscribeResults(data => {
+      localSave(data);
+      if (document.getElementById('v-results').classList.contains('active')) renderResults();
+    });
+    return;
+  }
+  // Fallback: poll every 5s (localStorage only)
+  resultsTimer = setInterval(async () => {
+    if (document.getElementById('v-results').classList.contains('active')) renderResults();
+    else stopResultsRefresh();
+  }, 5000);
+}
+
+function stopResultsRefresh() {
+  if (resultsTimer) { clearInterval(resultsTimer); resultsTimer = null; }
+  if (window.fbUnsubscribe) window.fbUnsubscribe();
+}
+
+async function renderResults() {
+  const data = loadData();
+  const evals = data.evaluations || [];
+
+  // Aggregate
+  const map = {};
+  evals.forEach(e => {
+    if (!map[e.venture]) map[e.venture] = { name:e.venture, rows:[] };
+    map[e.venture].rows.push(e);
+  });
+
+  const ventures = Object.values(map).map(v => ({
+    ...v,
+    avg: Math.round((v.rows.reduce((a,b)=>a+b.total,0)/v.rows.length)*10)/10
+  })).sort((a,b)=>b.avg-a.avg);
+
+  document.getElementById('st-v').textContent = ventures.length;
+  document.getElementById('st-e').textContent = evals.length;
+  document.getElementById('st-j').textContent = [...new Set(evals.map(e=>e.judge))].length;
+
+  const list = document.getElementById('rank-list');
+  if (!ventures.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-i">📋</div><div class="empty-t">Sin evaluaciones aún</div><div class="empty-s">Los resultados aparecerán aquí conforme los jueces evalúen.</div></div>`;
+    return;
+  }
+
+  const medals = ['🥇','🥈','🥉'];
+  const colors = ['#f0b429','#aab2c3','#cd7f32','#38d9c0','#8b7cf6','#ff8c42'];
+
+  list.innerHTML = ventures.map((v,i) => {
+    const color = colors[i%colors.length];
+    const rc = i<3?`r${i+1}`:'';
+    const icon = i<3
+      ? `<div class="r-medal">${medals[i]}</div>`
+      : `<div class="r-num">${i+1}</div>`;
+
+    const chips = v.rows.map(r => {
+      const detail = CATEGORIES.map(cat =>
+        `${cat.label.split(' ')[0]}: ${r.cats[cat.id]?.avg?.toFixed(1)||'—'}`
+      ).join(' · ');
+      return `<div class="jchip">
+        <div class="jc-name">⚖️ ${r.judge}</div>
+        <div class="jc-score" style="color:${color}">${r.total.toFixed(1)} / 100</div>
+        <div class="jc-detail">${detail}</div>
+      </div>`;
+    }).join('');
+
+    return `<div class="rcard ${rc}" style="animation-delay:${i*.06}s">
+      <div class="rcard-main" onclick="toggleBreak('brk-${i}')">
+        ${icon}
+        <div class="r-info">
+          <div class="r-name">${v.name}</div>
+          <div class="r-meta">${v.rows.length} evaluación${v.rows.length!==1?'es':''} · Toca para detalles ▾</div>
+        </div>
+        <div class="r-score-wrap">
+          <div class="r-score" style="color:${color}">${v.avg.toFixed(1)}</div>
+          <div class="r-slabel">/ 100 pts</div>
+        </div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-bg"><div class="prog-fill" style="width:${v.avg}%;background:${color};"></div></div>
+      </div>
+      <div class="jbreak" id="brk-${i}">${chips}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleBreak(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════════
+// ADMIN
+// ═══════════════════════════════════════════════════════
+async function goAdmin() {
+  showView('v-admin');
+  await fbSyncDown();
+  checkSync();
+  renderAdmin();
+}
+
+function checkSync() {
+  const ind = document.getElementById('sync-indicator');
+  try {
+    const d = loadData();
+    if (_fbReady) {
+      ind.className = 'sync-status ok';
+      ind.innerHTML = `☁️ &nbsp;Firebase conectado · ${d.evaluations.length} evaluaciones · ${d.ventures.length} emprendimientos`;
+    } else {
+      ind.className = 'sync-status err';
+      ind.innerHTML = `⚠️ &nbsp;Solo local (sin Firebase) · ${d.evaluations.length} evaluaciones · Configura Firebase para compartir datos`;
+    }
+  } catch(e) {
+    ind.className = 'sync-status err';
+    ind.innerHTML = '✗ &nbsp;Error al leer datos';
+  }
+}
+
+async function renderAdmin() {
+  const data = loadData();
+  const list = document.getElementById('adm-list');
+  if (!data.ventures.length) {
+    list.innerHTML = '<p style="color:var(--muted2);font-size:.85rem;">No hay emprendimientos registrados aún.</p>';
+    return;
+  }
+  list.innerHTML = data.ventures.map(v => `
+    <div class="vitem">
+      <div class="vitem-name">${v}</div>
+      <button class="btn btn-red btn-sm" onclick="adminRemove('${v.replace(/'/g,"\\'")}')">Eliminar</button>
+    </div>
+  `).join('');
+}
+
+async function adminAdd() {
+  const name = document.getElementById('inp-adm-venture').value.trim();
+  if (!name) return;
+  const data = loadData();
+  if (data.ventures.includes(name)) { toast('Ese emprendimiento ya existe.', true); return; }
+  data.ventures.push(name);
+  await saveData(data);
+  document.getElementById('inp-adm-venture').value = '';
+  renderAdmin();
+  checkSync();
+  toast(`✓ "${name}" registrado.`);
+}
+
+async function adminRemove(name) {
+  const ok = await openModal(
+    '¿Eliminar emprendimiento?',
+    `Se eliminará "${name}" y todas sus evaluaciones registradas.`,
+    'Eliminar', true
+  );
+  if (!ok) return;
+  const data = loadData();
+  data.ventures = data.ventures.filter(v=>v!==name);
+  data.evaluations = data.evaluations.filter(e=>e.venture!==name);
+  await saveData(data);
+  renderAdmin();
+  toast(`Eliminado: ${name}`);
+}
+
+async function clearAll() {
+  const ok = await openModal(
+    '¿Borrar todo?',
+    'Se eliminarán TODOS los emprendimientos y evaluaciones. Esta acción no se puede deshacer.',
+    '🗑 Sí, borrar todo', true
+  );
+  if (!ok) return;
+  await clearData();
+  renderAdmin();
+  checkSync();
+  toast('Todos los datos han sido borrados.');
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+let _tt;
+function toast(msg, isErr=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (isErr?' err':'');
+  if (_tt) clearTimeout(_tt);
+  _tt = setTimeout(()=>{ el.className=''; }, 3200);
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+window.addEventListener('load', async () => {
+  initScores();
+  // Give Firebase module a moment to initialize, then sync
+  setTimeout(async () => {
+    await fbSyncDown();
+    showView('v-splash');
+  }, 600);
+});
+</script>
+</body>
+</html>
